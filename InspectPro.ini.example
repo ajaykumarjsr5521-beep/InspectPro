@@ -1,0 +1,4 @@
+; Copy next to InspectPro.exe as InspectPro.ini and change the connection string.
+; Any ODBC driver for SQL Server works (ODBC Driver 17 or 18 recommended).
+[Database]
+ConnectionString=Driver={ODBC Driver 17 for SQL Server};Server=(localdb)\MSSQLLocalDB;Database=InspectPro;Trusted_Connection=yes;
