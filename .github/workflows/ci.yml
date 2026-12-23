@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows - Visual Studio 2022, MFC, SQL Server LocalDB
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: List SQL Server tools
+        shell: pwsh
+        run: |
+          Get-OdbcDriver | Where-Object Name -like '*SQL Server*' | Select-Object -ExpandProperty Name -Unique
+          sqllocaldb versions
+          Get-Command sqlcmd | Select-Object -ExpandProperty Source
+
+      - name: Configure (CMake, Visual Studio 17 2022)
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build core, tests and the MFC app
+        run: cmake --build build --config Release -- /m
+
+      - name: Unit tests
+        run: build\Release\unit_tests.exe
+
+      - name: Start LocalDB and create the database
+        shell: pwsh
+        run: |
+          sqllocaldb start MSSQLLocalDB
+          sqlcmd -S "(localdb)\MSSQLLocalDB" -b -Q "IF DB_ID('InspectPro') IS NULL CREATE DATABASE InspectPro"
+          sqlcmd -S "(localdb)\MSSQLLocalDB" -d InspectPro -b -i sql\schema.sql
+          sqlcmd -S "(localdb)\MSSQLLocalDB" -d InspectPro -b -i sql\schema.sql   # runs twice cleanly
+
+      - name: Choose ODBC driver
+        shell: pwsh
+        run: |
+          $driver = Get-OdbcDriver | Where-Object Name -match '^ODBC Driver (18|17) for SQL Server$' |
+                    Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty Name
+          if (-not $driver) { throw "No ODBC Driver 17/18 for SQL Server found" }
+          Write-Host "Using $driver"
+          "INSPECTPRO_CONN=Driver={$driver};Server=(localdb)\MSSQLLocalDB;Database=InspectPro;Trusted_Connection=yes;TrustServerCertificate=yes;" |
+            Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: SQL Server integration tests
+        run: build\Release\sqlserver_tests.exe
+
+      - name: Insert benchmark (2000 rows)
+        run: build\Release\bench_inserts.exe 2000
+
+      - name: MFC UI smoke test on SQL Server
+        shell: pwsh
+        run: |
+          $p = Start-Process build\Release\InspectPro.exe -ArgumentList '/smoke' -Wait -PassThru -RedirectStandardOutput smoke.txt
+          Get-Content smoke.txt
+          if ($p.ExitCode -ne 0) { throw "smoke test exit code $($p.ExitCode)" }
+
+      - name: MFC UI smoke test on demo data
+        shell: pwsh
+        run: |
+          $p = Start-Process build\Release\InspectPro.exe -ArgumentList '/smoke','/demo' -Wait -PassThru -RedirectStandardOutput smoke-demo.txt
+          Get-Content smoke-demo.txt
+          if ($p.ExitCode -ne 0) { throw "demo smoke test exit code $($p.ExitCode)" }
+
+      - name: Upload the app
+        uses: actions/upload-artifact@v4
+        with:
+          name: InspectPro-win-x64
+          path: |
+            build/Release/InspectPro.exe
+            sql/schema.sql
+            InspectPro.ini.example
+
+  linux:
+    name: Linux - core library and unit tests (GCC, unixODBC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install unixODBC headers
+        run: sudo apt-get update && sudo apt-get install -y unixodbc-dev
+      - name: Build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+      - name: Unit tests
+        run: ./build/unit_tests
