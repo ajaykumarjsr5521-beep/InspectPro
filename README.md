@@ -60,13 +60,13 @@ build\Release\InspectPro.exe /demo      :: sample data in memory, no database ne
 | `InspectPro.exe /smoke` | opens the real MFC dialogs hidden, enters a record through the entry dialog, filters, builds both reports, deletes, and exits 0 on success |
 | `bench_inserts` | time to load rows one by one vs. in one transaction with a prepared statement |
 
-Result of `bench_inserts 2000` on the GitHub Actions Windows runner (SQL Server 2019 LocalDB, ODBC Driver 17):
+Results of `bench_inserts 2000` on the GitHub Actions Windows runner (SQL Server 2019 LocalDB, ODBC Driver 17), two runs:
 
-| Load 2,000 inspections | Time |
-|---|---|
-| one call per row, each committed on its own | 4,337 ms |
-| one transaction, statement prepared once (`addBatch`) | 256 ms |
-| filtered search + part summary on the 2,000 rows | 13 ms |
+| Load 2,000 inspections | Run 1 | Run 2 |
+|---|---|---|
+| one call per row, each committed on its own | 4,337 ms | 3,899 ms |
+| one transaction, statement prepared once (`addBatch`) | 256 ms | 295 ms |
+| filtered search + part summary on the 2,000 rows | 13 ms | 13 ms |
 
 GitHub Actions builds everything with Visual Studio 2022 on Windows, starts SQL Server LocalDB, applies the schema and runs all four; a Linux job builds the core library with GCC and runs the unit tests.
 
