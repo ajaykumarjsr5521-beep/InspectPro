@@ -1,5 +1,7 @@
 #pragma once
 #include <afxwin.h>
+#include <string>
+#include <vector>
 #include "inspect/Inspection.h"
 #include "resource.h"
 

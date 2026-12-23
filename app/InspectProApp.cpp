@@ -29,7 +29,7 @@ struct Options {
     CString conn;
 };
 
-Options ParseCommandLine() {
+Options ParseOptions() {
     Options o;
     for (int i = 1; i < __argc; ++i) {
         CString arg = __wargv[i];
@@ -150,7 +150,7 @@ BOOL CInspectProApp::InitInstance() {
     InitCommonControlsEx(&icc);
     CWinApp::InitInstance();
 
-    const Options options = ParseCommandLine();
+    const Options options = ParseOptions();
     std::unique_ptr<inspect::IInspectionRepository> repo;
     CString source;
 
