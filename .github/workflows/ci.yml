@@ -10,7 +10,7 @@ jobs:
     name: Windows - Visual Studio 2022, MFC, SQL Server LocalDB
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: List SQL Server tools
         shell: pwsh
@@ -67,7 +67,7 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "demo smoke test exit code $($p.ExitCode)" }
 
       - name: Upload the app
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: InspectPro-win-x64
           path: |
@@ -79,7 +79,7 @@ jobs:
     name: Linux - core library and unit tests (GCC, unixODBC)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Install unixODBC headers
         run: sudo apt-get update && sudo apt-get install -y unixodbc-dev
       - name: Build
