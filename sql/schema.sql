@@ -2,6 +2,9 @@
 -- Run with:  sqlcmd -S "(localdb)\MSSQLLocalDB" -d InspectPro -i sql\schema.sql
 -- Safe to run again: tables are created once, procedures are CREATE OR ALTER.
 SET NOCOUNT ON;
+-- Needed for the index on the computed Passed column (sqlcmd defaults QUOTED_IDENTIFIER to OFF).
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
 GO
 
 IF OBJECT_ID(N'dbo.DefectCode', N'U') IS NULL
